@@ -1,0 +1,14 @@
+# PyInstaller spec (Windows): pyinstaller exps2bedrock.spec
+from kivy_deps import glew, sdl2
+
+a = Analysis(
+    ["app/main.py"],
+    pathex=["tools"],
+    datas=[("blocks.txt", "."), ("tools/terraingen/terraingen-*.exe", "terraingen")],
+    hiddenimports=["export_bedrock_old", "build_terraingen", "terrain_fill", "exps_reader",
+                   "world_ir", "nbt", "leveldb_writer", "PIL"],
+)
+pyz = PYZ(a.pure)
+exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="EXPS2Bedrock", console=False)
+coll = COLLECT(exe, a.binaries, a.datas,
+               *[Tree(p) for p in sdl2.dep_bins + glew.dep_bins], name="EXPS2Bedrock")

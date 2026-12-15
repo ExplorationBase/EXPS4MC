@@ -1,0 +1,25 @@
+# First-release build recipes. Not run yet - expect to fix small things on the first CI pass.
+name: build
+on: [workflow_dispatch]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: choco install mingw -y
+      - run: pip install kivy[base] pillow pyinstaller
+      - run: python tools/build_terraingen.py
+      - run: pyinstaller --noconfirm exps2bedrock.spec
+      - uses: actions/upload-artifact@v4
+        with: { name: EXPS2Bedrock-windows, path: dist/EXPS2Bedrock }
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with: { command: buildozer android debug }
+      - uses: actions/upload-artifact@v4
+        with: { name: EXPS2Bedrock-android, path: ${{ steps.buildozer.outputs.filename }} }
