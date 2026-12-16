@@ -8,9 +8,15 @@ options, runs export_world() in a thread and shows progress.
 from __future__ import annotations
 
 import contextlib
+import os
 import sys
 import threading
 from pathlib import Path
+
+# Kivy needs OpenGL 2.0; "GDI Generic" (VMs, remote desktop, CI) only offers 1.1.
+# ANGLE (bundled with the Windows build) provides GLES 2.0 on top of Direct3D instead.
+if sys.platform == "win32":
+    os.environ.setdefault("KIVY_GL_BACKEND", "angle_sdl2")
 
 ROOT = Path(__file__).resolve().parent.parent
 for extra in (ROOT / "tools", ROOT):

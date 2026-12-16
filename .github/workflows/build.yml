@@ -54,7 +54,17 @@ jobs:
       - name: Install Python packages
         run: pip install "kivy[base]==2.3.0" pillow pyinstaller
       - name: Build the app
-        run: pyinstaller --noconfirm exps2bedrock.spec
+        shell: pwsh
+        run: |
+          # The Kivy hook opens a window while analysing; runners only have OpenGL 1.1, so use ANGLE.
+          $env:KIVY_GL_BACKEND = "angle_sdl2"
+          pyinstaller --noconfirm exps2bedrock.spec
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "Retrying with the mock GL backend"
+            $env:KIVY_GL_BACKEND = "mock"
+            pyinstaller --noconfirm --clean exps2bedrock.spec
+          }
+          if ($LASTEXITCODE -ne 0) { exit 1 }
       - uses: actions/upload-artifact@v4
         with:
           name: EXPS2Bedrock-windows
@@ -81,8 +91,36 @@ jobs:
           key: buildozer-${{ hashFiles('buildozer.spec') }}
       - name: Install Buildozer
         run: pip install buildozer cython==0.29.36 virtualenv
+      - name: Prepare the Android SDK
+        # Buildozer picks the newest build-tools, which is a release candidate it cannot
+        # install (build-tools;38.0.0rc1), and then fails to find aidl. Install a stable
+        # set ourselves, where Buildozer looks for the SDK.
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          if [ ! -x "$SDK/build-tools/34.0.0/aidl" ]; then
+            mkdir -p "$SDK"
+            cd "$SDK"
+            curl -fsSL -o cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+            unzip -q cmdline-tools.zip -d tmp
+            mkdir -p cmdline-tools
+            rm -rf cmdline-tools/latest
+            mv tmp/cmdline-tools cmdline-tools/latest
+            rm -rf tmp cmdline-tools.zip
+            mkdir -p tools/bin
+            ln -sf ../../cmdline-tools/latest/bin/sdkmanager tools/bin/sdkmanager
+            export JAVA_HOME="$JAVA_HOME_17_X64"
+            export PATH="$JAVA_HOME/bin:$PATH"
+            yes | cmdline-tools/latest/bin/sdkmanager --sdk_root="$SDK" --licenses > /dev/null || true
+            cmdline-tools/latest/bin/sdkmanager --sdk_root="$SDK" "platform-tools" "build-tools;34.0.0" "platforms;android-33"
+          fi
+          ls "$SDK/build-tools"
       - name: Build the APK
-        run: buildozer -v android debug
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          # packages are installed above; skip Buildozer's own SDK update
+          sed -i 's/^\[app\]/[app]\nandroid.skip_update = True/' buildozer.spec
+          buildozer -v android debug
       - uses: actions/upload-artifact@v4
         with:
           name: EXPS2Bedrock-android

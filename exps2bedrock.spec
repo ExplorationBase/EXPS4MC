@@ -1,7 +1,7 @@
 # PyInstaller spec (Windows): pyinstaller exps2bedrock.spec
 import glob
 
-from kivy_deps import glew, sdl2
+from kivy_deps import angle, glew, sdl2
 
 # optional terrain helpers; the build still works without them
 helpers = [(f, "terraingen") for f in glob.glob("tools/terraingen/terraingen-*.exe")]
@@ -16,4 +16,4 @@ a = Analysis(
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="EXPS2Bedrock", console=False)
 coll = COLLECT(exe, a.binaries, a.datas,
-               *[Tree(p) for p in sdl2.dep_bins + glew.dep_bins], name="EXPS2Bedrock")
+               *[Tree(p) for p in sdl2.dep_bins + glew.dep_bins + angle.dep_bins], name="EXPS2Bedrock")

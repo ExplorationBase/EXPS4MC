@@ -90,9 +90,12 @@ name, the main options, a progress bar with cancel and a log. Build recipes are 
 **have not been run yet**:
 
 - Windows: `pyinstaller exps2bedrock.spec` (after `python tools/build_terraingen.py`), see `.github/workflows/build.yml`.
-- Android: `buildozer android debug`. Unvisited-chunk generation is not available there yet.
+- Android: `buildozer android debug` (CI installs the SDK build-tools first; see the workflow). Unvisited-chunk generation is not available there yet.
   Android 11+ may block reading saves outside the app's own folders; if the picker cannot see
   your save, copy it to Downloads.
+
+On Windows the app uses ANGLE (OpenGL ES over Direct3D), so it also starts on virtual machines and
+remote desktops that only report OpenGL 1.1.
 
 ## Other tools
 
