@@ -1,25 +1,90 @@
-# First-release build recipes. Not run yet - expect to fix small things on the first CI pass.
+# Builds are independent jobs: a failure in one never stops the others.
 name: build
-on: [workflow_dispatch]
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
 jobs:
+  check:
+    name: Checks (Linux)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Syntax check
+        run: python -m compileall -q tools app main.py
+      - name: Build the terrain helper
+        run: python tools/build_terraingen.py
+      - name: LevelDB writer against an independent reader
+        run: |
+          python tests/oracle/make.py "$RUNNER_TEMP/ldb"
+          cp -r "$RUNNER_TEMP/ldb/db" "$RUNNER_TEMP/ldb/dbcopy"
+          node tests/oracle/check.mjs "$RUNNER_TEMP/ldb/dbcopy" "$RUNNER_TEMP/ldb/expected.json" | tee "$RUNNER_TEMP/result.json"
+          grep -q '"bad":0,"missing":0' "$RUNNER_TEMP/result.json"
+
   windows:
+    name: Windows app
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - run: choco install mingw -y
-      - run: pip install kivy[base] pillow pyinstaller
-      - run: python tools/build_terraingen.py
-      - run: pyinstaller --noconfirm exps2bedrock.spec
+        with:
+          python-version: "3.11"
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          install: mingw-w64-x86_64-gcc
+      - name: Build the terrain helper (optional)
+        continue-on-error: true
+        shell: msys2 {0}
+        run: |
+          g++ -std=c++17 -O2 -ffp-contract=off -static \
+            -I tools/terraingen/kilopenblocks \
+            tools/terraingen/terraingen.cpp \
+            tools/terraingen/kilopenblocks/TerrainGenerator.cpp \
+            tools/terraingen/kilopenblocks/Noise.cpp \
+            -o tools/terraingen/terraingen-kilopenblocks.exe
+      - name: Install Python packages
+        run: pip install "kivy[base]==2.3.0" pillow pyinstaller
+      - name: Build the app
+        run: pyinstaller --noconfirm exps2bedrock.spec
       - uses: actions/upload-artifact@v4
-        with: { name: EXPS2Bedrock-windows, path: dist/EXPS2Bedrock }
+        with:
+          name: EXPS2Bedrock-windows
+          path: dist/EXPS2Bedrock
+          if-no-files-found: error
+
   android:
-    runs-on: ubuntu-latest
+    name: Android app
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with: { command: buildozer android debug }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends git zip unzip openjdk-17-jdk autoconf automake libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
+      - name: Cache Buildozer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-${{ hashFiles('buildozer.spec') }}
+      - name: Install Buildozer
+        run: pip install buildozer cython==0.29.36 virtualenv
+      - name: Build the APK
+        run: buildozer -v android debug
       - uses: actions/upload-artifact@v4
-        with: { name: EXPS2Bedrock-android, path: ${{ steps.buildozer.outputs.filename }} }
+        with:
+          name: EXPS2Bedrock-android
+          path: bin/*.apk
+          if-no-files-found: error

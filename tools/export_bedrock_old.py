@@ -41,6 +41,7 @@ import re
 import shutil
 import struct
 import subprocess
+from typing import Callable
 import sys
 import tempfile
 import time

@@ -1,7 +1,6 @@
 // reads a LevelDB written by leveldb_writer.py and compares it with expected.json ({hexkey: hexvalue})
 import fs from 'fs';
-import { pathToFileURL } from 'url';
-const { Database } = await import(pathToFileURL(new URL('./node_modules/@jsprismarine/leveldb/dist/index.es.js', import.meta.url).pathname).href);
+const { Database } = await import(new URL('./node_modules/@jsprismarine/leveldb/dist/index.es.js', import.meta.url).href);
 const exp = JSON.parse(fs.readFileSync(process.argv[3], 'utf8'));
 const db = await Database.open(process.argv[2], { createIfMissing: false });
 let n = 0, bad = 0, prev = null;

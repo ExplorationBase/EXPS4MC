@@ -28,14 +28,10 @@ SEQUENCE = 1
 # --- CRC-32C -----------------------------------------------------------------
 
 try:  # optional accelerators
-    from google_crc32c import value as _fast_crc  # type: ignore
+    from google_crc32c import extend as _extend  # type: ignore
 
     def crc32c(data: bytes, crc: int = 0) -> int:
-        if crc:
-            from google_crc32c import extend  # type: ignore
-
-            return extend(crc, data)
-        return _fast_crc(data)
+        return _extend(crc, data)
 
 except ImportError:
     _T = []

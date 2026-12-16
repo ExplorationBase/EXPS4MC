@@ -1,10 +1,15 @@
 # PyInstaller spec (Windows): pyinstaller exps2bedrock.spec
+import glob
+
 from kivy_deps import glew, sdl2
+
+# optional terrain helpers; the build still works without them
+helpers = [(f, "terraingen") for f in glob.glob("tools/terraingen/terraingen-*.exe")]
 
 a = Analysis(
     ["app/main.py"],
     pathex=["tools"],
-    datas=[("blocks.txt", "."), ("tools/terraingen/terraingen-*.exe", "terraingen")],
+    datas=[("blocks.txt", ".")] + helpers,
     hiddenimports=["export_bedrock_old", "build_terraingen", "terrain_fill", "exps_reader",
                    "world_ir", "nbt", "leveldb_writer", "PIL"],
 )

@@ -39,7 +39,7 @@ KV = """
     padding: dp(10)
     spacing: dp(8)
     Label:
-        text: 'Exploration → Minecraft Bedrock'
+        text: 'Exploration to Minecraft Bedrock'
         font_size: '20sp'
         size_hint_y: None
         height: dp(36)

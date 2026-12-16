@@ -28,7 +28,11 @@ def _generate(r, exe: Path, coords: list[tuple[int, int]]):
     args = [str(exe.resolve()), str(r.terrain_type), str(r.seed), str(H),
             repr(r.ground_level), repr(r.flying_blocks)]
     request = "".join(f"{x} {z}\n" for x, z in coords).encode("ascii")
-    out = subprocess.run(args, input=request, stdout=subprocess.PIPE, check=True).stdout
+    extra = {}
+    if hasattr(subprocess, "CREATE_NO_WINDOW"):  # Windows: no console flash from a GUI app
+        extra["creationflags"] = subprocess.CREATE_NO_WINDOW
+    out = subprocess.run(args, input=request, stdout=subprocess.PIPE,
+                         stderr=subprocess.DEVNULL, check=True, **extra).stdout
     size = H * 256
     if len(out) != len(coords) * size * 3:
         raise RuntimeError("terrain helper returned a wrong amount of data")
