@@ -118,11 +118,47 @@ jobs:
         run: |
           export JAVA_HOME="$JAVA_HOME_17_X64"
           export PATH="$JAVA_HOME/bin:$PATH"
-          # packages are installed above; skip Buildozer's own SDK update
-          sed -i 's/^\[app\]/[app]\nandroid.skip_update = True/' buildozer.spec
-          buildozer -v android debug
+          # Use a local python-for-android so the launcher icon can be wired to @mipmap/ic_launcher
+          git clone --depth 1 --branch v2024.01.21 https://github.com/kivy/python-for-android "$HOME/p4a"
+          for f in $(grep -rl 'android:icon=' "$HOME/p4a/pythonforandroid/bootstraps"); do
+            sed -i -E 's#android:icon="@[a-z]+/[A-Za-z_]+"#android:icon="@mipmap/ic_launcher"#' "$f"
+            sed -i -E 's#<application #<application android:roundIcon="@mipmap/ic_launcher_round" #' "$f"
+            grep -q '@mipmap/ic_launcher"' "$f" || echo "::warning::icon not patched in $f"
+          done
+          sed -i "s#^\[app\]#[app]\nandroid.skip_update = True\np4a.source_dir = $HOME/p4a#" buildozer.spec
+          # unsigned release; it is aligned and signed below
+          buildozer -v android release
+      - name: Sign the APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          BT="$HOME/.buildozer/android/platform/android-sdk/build-tools/34.0.0"
+          APK=$(ls bin/*.apk | head -n 1)
+          echo "Input: $APK"
+          "$BT/zipalign" -p -f 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "Signing with the release key from secrets"
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+            "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.keystore" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+              --out "$RUNNER_TEMP/EXPS-Converter.apk" "$RUNNER_TEMP/aligned.apk"
+            rm -f "$RUNNER_TEMP/release.keystore"
+          else
+            echo "::warning::No signing secrets found, signing with the public test key (android/testkey.p12)"
+            "$BT/apksigner" sign --ks android/testkey.p12 --ks-key-alias androiddebugkey \
+              --ks-pass pass:android --key-pass pass:android \
+              --out "$RUNNER_TEMP/EXPS-Converter.apk" "$RUNNER_TEMP/aligned.apk"
+          fi
+          "$BT/apksigner" verify --verbose "$RUNNER_TEMP/EXPS-Converter.apk" | head -n 8
+          mkdir -p dist-android && cp "$RUNNER_TEMP/EXPS-Converter.apk" dist-android/
       - uses: actions/upload-artifact@v4
         with:
-          name: EXPS2Bedrock-android
-          path: bin/*.apk
+          name: EXPS-Converter-android
+          path: dist-android/EXPS-Converter.apk
           if-no-files-found: error

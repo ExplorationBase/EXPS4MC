@@ -83,16 +83,35 @@ Each generator is compared with the stored chunks. The best one is used, if it m
 ground height matches in at least 80% of columns (median). The other takes over if it crashes. Slopes in generated
 trees become leaves or are removed.
 
-## Building the app (first release)
+## The app (Android and Windows)
 
-`main.py` + `app/main.py` is a Kivy front-end over the same converter. It has a file picker, world
-name, the main options, a progress bar with cancel and a log. Build recipes are included but
-**have not been run yet**:
+`main.py` + `app/` is a Kivy front-end over the same converter, styled after Material 3 (it follows
+the system light/dark mode, and uses Material You colours on Android 12+).
 
-- Windows: `pyinstaller exps2bedrock.spec` (after `python tools/build_terraingen.py`), see `.github/workflows/build.yml`.
-- Android: `buildozer android debug` (CI installs the SDK build-tools first; see the workflow). Unvisited-chunk generation is not available there yet.
-  Android 11+ may block reading saves outside the app's own folders; if the picker cannot see
-  your save, copy it to Downloads.
+**Android.** Tap *Select files* and pick `saveNN.dat` (optionally together with `saveNN.dds` and
+`saveNN.dat-journal`), or *Select folder* to pick the folder that contains them. The app uses the
+system file picker, so it needs **no storage permission**: it only gets the files you choose.
+When the conversion finishes, choose where to save the `.mcworld`, then tap *Open in Minecraft*.
+Android 13+ hides `Android/data` from every file picker, so copy the save somewhere else first.
+
+**Windows.** Native file dialogs; the `.mcworld` goes to the output folder you choose.
+
+**Building.** The package is `ir.explorationbase.EXPS4MC`. Build recipes are in
+`.github/workflows/build.yml` (Windows: PyInstaller; Android: Buildozer).
+The Android build is signed from these repository secrets:
+
+| Secret | Meaning |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Your keystore file, base64 encoded (`base64 -w0 release.keystore`) |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Key alias |
+| `ANDROID_KEY_PASSWORD` | Key password |
+
+Without them, the APK is signed with the public test key in `android/testkey.p12`
+(fine for testing, but every build installs over the previous one only with the same key).
+
+The launcher icon is `@mipmap/ic_launcher` (`android_res/`: legacy, round and adaptive with
+a monochrome layer for themed icons), made from the project's SVG.
 
 On Windows the app uses ANGLE (OpenGL ES over Direct3D), so it also starts on virtual machines and
 remote desktops that only report OpenGL 1.1.

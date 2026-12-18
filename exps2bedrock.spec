@@ -8,10 +8,11 @@ helpers = [(f, "terraingen") for f in glob.glob("tools/terraingen/terraingen-*.e
 
 a = Analysis(
     ["app/main.py"],
-    pathex=["tools"],
+    pathex=["tools", "app"],
     datas=[("blocks.txt", ".")] + helpers,
     hiddenimports=["export_bedrock_old", "build_terraingen", "terrain_fill", "exps_reader",
-                   "world_ir", "nbt", "leveldb_writer", "PIL"],
+                   "world_ir", "nbt", "leveldb_writer", "exps_ui", "PIL",
+                   "tkinter", "tkinter.filedialog"],
 )
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="EXPS2Bedrock", console=False)
