@@ -88,11 +88,17 @@ trees become leaves or are removed.
 `main.py` + `app/` is a Kivy front-end over the same converter, styled after Material 3 (it follows
 the system light/dark mode, and uses Material You colours on Android 12+).
 
-**Android.** Tap *Select files* and pick `saveNN.dat` (optionally together with `saveNN.dds` and
-`saveNN.dat-journal`), or *Select folder* to pick the folder that contains them. The app uses the
-system file picker, so it needs **no storage permission**: it only gets the files you choose.
+**Android.** Two ways to give the app a save:
+
+- *Select files* / *Select folder* use the system file picker (Storage Access Framework). They work
+  without any permission: the app only gets the files you pick. Choose `saveNN.dat`, optionally with
+  `saveNN.dds` and `saveNN.dat-journal`, or the folder that contains them.
+- *Scan storage for saves* reads files by path. It needs file access, so the app declares the storage
+  permissions and asks for them when you first tap it ("All files access" on Android 11+).
+
 When the conversion finishes, choose where to save the `.mcworld`, then tap *Open in Minecraft*.
-Android 13+ hides `Android/data` from every file picker, so copy the save somewhere else first.
+No app can read `Android/data` (Android 11+ blocks it for pickers and for "All files access"),
+so copy a save from there to another folder first.
 
 **Windows.** Native file dialogs; the `.mcworld` goes to the output folder you choose.
 

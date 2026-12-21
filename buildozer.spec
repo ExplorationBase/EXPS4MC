@@ -12,8 +12,9 @@ p4a.branch = v2024.01.21
 orientation = portrait
 fullscreen = 0
 
-# The system file picker (Storage Access Framework) needs no storage permission.
-android.permissions =
+# The system file picker (Storage Access Framework) needs none of these. They only enable
+# "Scan storage for saves", which reads files by path.
+android.permissions = (name=android.permission.READ_EXTERNAL_STORAGE;maxSdkVersion=32),(name=android.permission.WRITE_EXTERNAL_STORAGE;maxSdkVersion=28),android.permission.MANAGE_EXTERNAL_STORAGE
 android.archs = arm64-v8a
 android.api = 33
 android.minapi = 24

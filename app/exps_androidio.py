@@ -168,6 +168,56 @@ def import_selection(uris: list, tree, dest: Path, progress: Callable[[str], Non
     return copied
 
 
+# --- optional path-based access -------------------------------------------------
+
+SAVE_FILE = re.compile(r"^save\d*\.dat$", re.I)
+
+
+def _api() -> int:
+    return int(autoclass("android.os.Build$VERSION").SDK_INT)
+
+
+def has_storage_access() -> bool:
+    """'All files access' (Android 11+) or the legacy storage permission."""
+    try:
+        if _api() >= 30:
+            return bool(autoclass("android.os.Environment").isExternalStorageManager())
+        from android.permissions import Permission, check_permission  # type: ignore
+
+        return bool(check_permission(Permission.READ_EXTERNAL_STORAGE))
+    except Exception:
+        return False
+
+
+def request_storage_access() -> None:
+    try:
+        if _api() >= 30:
+            settings = autoclass("android.provider.Settings")
+            uri = autoclass("android.net.Uri").parse("package:" + _activity().getPackageName())
+            intent = Intent(settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri)
+            _activity().startActivity(intent)
+        else:
+            from android.permissions import Permission, request_permissions  # type: ignore
+
+            request_permissions([Permission.READ_EXTERNAL_STORAGE, Permission.WRITE_EXTERNAL_STORAGE])
+    except Exception:
+        pass
+
+
+def scan_for_saves(max_depth: int = 4) -> list[Path]:
+    """saveNN.dat files below shared storage (Android/ and hidden folders are skipped)."""
+    root = Path("/storage/emulated/0")
+    found: list[Path] = []
+    base = len(root.parts)
+    for folder, dirs, files in os.walk(root):
+        depth = len(Path(folder).parts) - base
+        dirs[:] = [d for d in dirs if not d.startswith(".") and not (depth == 0 and d == "Android")]
+        if depth >= max_depth:
+            dirs[:] = []
+        found.extend(Path(folder) / f for f in files if SAVE_FILE.match(f))
+    return sorted(found)
+
+
 def run_in_thread(fn: Callable, *args) -> None:
     threading.Thread(target=fn, args=args, daemon=True).start()
 

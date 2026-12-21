@@ -51,10 +51,10 @@ class M3Progress(Widget):
 
 class M3Switch(ButtonBehavior, Widget):
     active = BooleanProperty(False)
-    t = NumericProperty(0)
+    thumb = NumericProperty(0)  # 0..1; not "t": Animation(t=...) means the transition function
 
     def on_active(self, _instance, value):
-        Animation(t=1 if value else 0, duration=0.15).start(self)
+        Animation(thumb=1 if value else 0, duration=0.15).start(self)
 
     def on_release(self):
         self.active = not self.active
@@ -199,8 +199,8 @@ KV = """
         Color:
             rgba: app.c_on_primary if self.active else app.c_outline
         Ellipse:
-            pos: (self.x + dp(16) + self.t * dp(20) - (dp(16) + dp(8) * self.t) / 2, self.center_y - (dp(16) + dp(8) * self.t) / 2)
-            size: (dp(16) + dp(8) * self.t, dp(16) + dp(8) * self.t)
+            pos: (self.x + dp(16) + self.thumb * dp(20) - (dp(16) + dp(8) * self.thumb) / 2, self.center_y - (dp(16) + dp(8) * self.thumb) / 2)
+            size: (dp(16) + dp(8) * self.thumb, dp(16) + dp(8) * self.thumb)
 
 <SwitchRow>:
     size_hint_y: None
@@ -274,6 +274,11 @@ KV = """
                         text: 'Select folder'
                         kind: 'tonal'
                         on_release: root.pick_folder()
+                M3Button:
+                    id: scan_btn
+                    text: 'Scan storage for saves'
+                    kind: 'outlined'
+                    on_release: root.scan_storage()
             Card:
                 Caption:
                     text: 'WORLD'

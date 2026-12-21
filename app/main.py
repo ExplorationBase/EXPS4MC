@@ -109,6 +109,7 @@ class Root(BoxLayout):
             for name in ("out_caption", "out_row"):
                 self.ids[name].parent.remove_widget(self.ids[name])
         else:  # Android-only widgets
+            self.ids.scan_btn.parent.remove_widget(self.ids.scan_btn)
             self.ids.folder_btn.parent.remove_widget(self.ids.folder_btn)
             self.ids.open_btn.parent.remove_widget(self.ids.open_btn)
 
@@ -147,6 +148,32 @@ class Root(BoxLayout):
         if ANDROID:
             aio.pick_folder(lambda tree: Clock.schedule_once(
                 lambda _dt: self._import([], tree) if tree is not None else None))
+
+    def scan_storage(self) -> None:
+        """Look for saves by path. Needs 'All files access' (Android 11+) or storage permission."""
+        if not aio.has_storage_access():
+            self.status = "Allow file access, then tap Scan again"
+            aio.request_storage_access()
+            return
+        self.status = "Scanning storage ..."
+
+        def work():
+            try:
+                found = aio.scan_for_saves()
+            except Exception as e:
+                Clock.schedule_once(lambda _dt: setattr(self, "status", f"Scan failed: {e}"))
+                return
+            Clock.schedule_once(lambda _dt: self._scanned(found))
+
+        aio.run_in_thread(work)
+
+    def _scanned(self, found: list[Path]) -> None:
+        if not found:
+            self.status = "No saveNN.dat found (Android/data is not readable by apps)"
+            return
+        self.set_slots(found)
+        self.select_slot(str(found[0]))
+        self.status = f"Found {len(found)} save(s)"
 
     def pick_out_dir(self) -> None:
         try:
